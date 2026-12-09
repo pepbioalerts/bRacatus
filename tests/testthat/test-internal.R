@@ -37,3 +37,61 @@ test_that("accuracy and biogeoStatus run on example signals", {
   expect_true("biogeoStatus" %in% names(bio))
   expect_true(all(bio$biogeoStatus >= 0 & bio$biogeoStatus <= 1))
 })
+
+test_that("cellDistances computes great-circle distances in 100 km units", {
+  grid <- bRacatus:::globalGrid(0.5)
+  eq <- terra::cellFromXY(grid, cbind(c(0.25, 0.25, 180 - 0.25), 
+                                      c(0.25, 10.25, -0.25)))
+  d <- bRacatus:::cellDistances(eq[1], eq)
+  expect_equal(dim(d), c(1L, 3L))
+  expect_equal(d[1, 1], 0)                               # same cell
+  expect_equal(d[1, 2], round(2 * pi * 6371 / 36 / 100)) # 10 degrees
+  expect_equal(d[1, 3], 200)                             # antipode
+  # symmetric, and works with several cells on both sides
+  m <- bRacatus:::cellDistances(eq, eq)
+  expect_equal(m, t(m))
+})
+
+test_that("cellSignals matches an explicit loop and handles empty sets", {
+  cells <- c(129241, 129250, 140000)
+  ref <- c(129241, 129242, 129962)
+  prob <- c(0.5, 0.3, 0.2)
+  expected <- vapply(cells, function(u) {
+    prox <- 1 - bRacatus:::cellDistances(u, ref)[1, ] / 200
+    sum(prob * prox^32) + 9 * sum(prob[ref == u])
+  }, numeric(1))
+  expect_equal(bRacatus:::cellSignals(cells, ref, prob), expected)
+  # chunking does not change the result
+  expect_equal(bRacatus:::cellSignals(cells, ref, prob, chunk_size = 1),
+               expected)
+  expect_equal(bRacatus:::cellSignals(cells, integer(0), numeric(0)),
+               c(0, 0, 0))
+})
+
+test_that("signalCalculation works offline and is deterministic", {
+  cl <- countryChecklist(c("South Africa", "Australia"), c("native", "alien"))
+  s1 <- signalCalculation(cl, pts)
+  s2 <- signalCalculation(cl, pts)
+  expect_identical(s1, s2)
+  expect_equal(nrow(s1), nrow(pts))
+  expect_equal(max(s1$signal32_10), 1)
+  bio <- biogeoStatus(s1)
+  expect_gt(mean(bio$biogeoStatus > 0.5), 0.8)
+  # presence only
+  s3 <- signalCalculation(cl, pts, biogeo = FALSE)
+  expect_equal(s3$signal32_10, s1$signal32_10)
+  expect_false("signal_native32_10" %in% names(s3))
+})
+
+test_that("fetchFiles returns NA for failed downloads and keeps no partials", {
+  skip_on_cran()
+  skip_if_offline("gift.uni-goettingen.de")
+  d <- tempfile(); dir.create(d)
+  urls <- c("https://gift.uni-goettingen.de/geojson/geojson_smaller3.2/10.geojson",
+            "https://gift.uni-goettingen.de/no/such/file.geojson")
+  f <- bRacatus:::fetchFiles(urls, file.path(d, c("a.geojson", "b.geojson")),
+                             retries = 2)
+  expect_true(file.exists(f[1]))
+  expect_true(is.na(f[2]))
+  expect_equal(sort(list.files(d)), "a.geojson")
+})

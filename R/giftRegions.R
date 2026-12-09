@@ -62,14 +62,16 @@ giftRegions <- function(species, min_size = 1000, max_size = 100000000000,
     return(NULL)
   }
 
+  #download the shapefile for each region (in parallel, cached)
+  geo <- readRemoteGeojsons(
+    paste0(giftServer(), "/geojson/geojson_smaller", GIFT_version, "/",
+           jdata$entity_ID, ".geojson"),
+    file.path("gift", GIFT_version))
+  
   regs_l <- list()
   for(i in seq_len(nrow(jdata)))
   {
-    #download the shapefile for each region
-    a <- readRemoteGeojson(paste0(giftServer(), "/geojson/geojson_smaller",
-                                  GIFT_version, "/", jdata$entity_ID[i],
-                                  ".geojson"))
-
+    a <- geo[[i]]
     if(!inherits(a, "try-error") && nrow(a) > 0){
       a <- a[, intersect(c("entity_ID", "geo_entity", "area"), names(a))]
       a$entity_ID <- jdata$entity_ID[i]
@@ -78,7 +80,7 @@ giftRegions <- function(species, min_size = 1000, max_size = 100000000000,
       regs_l[[length(regs_l) + 1]] <- a
     }
   }
-
+  
   if(length(regs_l) == 0){
     message("GIFT regions could not be downloaded. Please try again later.")
     return(NULL)

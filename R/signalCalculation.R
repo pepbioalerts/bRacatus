@@ -20,108 +20,32 @@ signalCalculation <- function(ref_reg, pts, biogeo = TRUE) {
   ref_reg_ID <- valueID (ref_reg_rast)
   occ_ID <- occID (pts)
   
-  sps_range_ID <- ref_reg_ID$Presence$cell_ID  
-  #IDs of the cells overlapping reference regions
-  sps_range_prior_conf <- ref_reg_ID$Presence$prob  
-  #a priori confidence of occurrence in each cell
-  pr_index <- rep(-9999,nrow(pts))
-  
-  if (biogeo == TRUE) {
-    nat_index <- rep(-9999,nrow(pts))
-    alien_index <- rep(-9999,nrow(pts))
-  }
-  
   unique_IDs <- unique(occ_ID$ID_points)
   
   if (anyNA(unique_IDs)) {
     stop("Some records have missing or out of range coordinates.")
   }
   
-  for (i in seq_along(unique_IDs)) 
-    {
-    dist <- readRemoteRDS(paste0(giftServer(), "/bracatus/distances/",
-                                 unique_IDs[i]))
-    
-    if(inherits(dist, "try-error")){
-      
-      message("Distance matrices not accessible due to connection issues.")
-      return(NULL)
-      
-    }
-    
-    prox <- 1 - (dist[sps_range_ID]/200)
-    #normalise the distances and invert the values to calculate a proximity 
-    #index between 0 and 1, getting only the values for the cells that 
-    #send a signal
-    
-    if (unique_IDs[i] %in% sps_range_ID) {
-      # this part checks whether the point is in a cell that sends a signal, 
-      #to include the majoration of the signal sent from the same cell
-      pts_value <- sps_range_prior_conf[which(sps_range_ID == unique_IDs[i])]
-      #gets the index in the point location
-    } else {
-      pts_value <- 0
-    }
-    
-    pr_index[which(occ_ID$ID_points == unique_IDs[i])] <- 
-      sum(sps_range_prior_conf * (prox^32), na.rm = TRUE) + pts_value * 9
-    
-    if (biogeo == TRUE) {
-      sps_nat_range_ID <- ref_reg_ID$Native$cell_ID  
-      #IDs of the cells overlapping reference regions
-      sps_nat_range_prior_conf <- ref_reg_ID$Native$prob  
-      #a priori confidence of occurrence in each cell
-      
-      nat_prox <- 1 - (dist[sps_nat_range_ID]/200)  
-      #normalise the distances and invert the values to calculate a proximity 
-      #index between 0 and 1, getting only the values for the cells 
-      #that send a signal
-      
-      if (unique_IDs[i] %in% sps_nat_range_ID) {
-        # this part checks whether the point is in a cell that sends a signal,
-        #to include the majoration of the signal sent from the same cell
-        pts_value <- sps_nat_range_prior_conf[which(sps_nat_range_ID == 
-                                                      unique_IDs[i])]  
-        #gets the index in the point location
-      } else {
-        pts_value <- 0
-      }
-      
-      nat_index[which(occ_ID$ID_points == unique_IDs[i])] <- 
-        sum(sps_nat_range_prior_conf * (nat_prox^32), na.rm = TRUE) + 
-        pts_value * 9
-      
-      sps_alien_range_ID <- ref_reg_ID$Alien$cell_ID  
-      #IDs of the cells overlapping reference regions
-      sps_alien_range_prior_conf <- ref_reg_ID$Alien$prob  
-      #a priori confidence of occurrence in each cell
-      
-      alien_prox <- 1 - (dist[sps_alien_range_ID]/200)
-      #normalise the distances and invert the values to calculate a proximity 
-      #index between 0 and 1, getting only the values for the cells that 
-      #send a signal
-      
-      if (unique_IDs[i] %in% sps_alien_range_ID) {
-        # this part checks whether the point is in a cell that sends a signal,
-        #to include the majoration of the signal sent from the same cell
-        pts_value <- sps_alien_range_prior_conf[which(sps_alien_range_ID ==
-                                                        unique_IDs[i])]
-        #gets the index in the point location
-      } else {
-        pts_value <- 0
-      }
-      
-      alien_index[which(occ_ID$ID_points == unique_IDs[i])] <- 
-        sum(sps_alien_range_prior_conf * (alien_prox^32), na.rm = TRUE) + 
-        pts_value * 9
-    }
-  }
+  #reference regions sending signals: presence, and native / alien if needed
+  sets <- if (biogeo == TRUE) c("Presence", "Native", "Alien") else "Presence"
+  
+  #signal received by each cell with records, per reference region set
+  idx <- lapply(sets, function(k) {
+    cellSignals(unique_IDs, ref_reg_ID[[k]]$cell_ID, ref_reg_ID[[k]]$prob)
+  })
+  names(idx) <- sets
+  
+  #assign the signal of each cell to the records in it
+  m <- match(occ_ID$ID_points, unique_IDs)
+  pr_index <- idx$Presence[m]
   
   signal32_10 <- pr_index/max(pr_index)
   
   df <- data.frame(signal32_10 = signal32_10)
   
   if (biogeo == TRUE) {
+    nat_index <- idx$Native[m]
+    alien_index <- idx$Alien[m]
     signal_native32_10 <- nat_index/max(nat_index)
     signal_alien32_10 <- alien_index/max(alien_index)
     df <- data.frame(signal32_10 = signal32_10, 

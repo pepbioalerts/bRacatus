@@ -45,7 +45,7 @@
 #' }
 #' @export
 wcvpRegions <- function(species,
-                        wcvp_dir = tools::R_user_dir("bRacatus", "cache"),
+                        wcvp_dir = cacheDir("wcvp"),
                         include_doubtful = FALSE,
                         include_extinct = FALSE,
                         update = FALSE){

@@ -3,6 +3,7 @@
 #' @importFrom terra values as.polygons expanse aggregate is.valid makeValid
 #' @importFrom sf st_as_sf st_crs st_transform st_make_valid st_zm
 #' @importFrom utils download.file
+#' @importFrom curl multi_download
 #'
 NULL
 
@@ -28,23 +29,67 @@ giftLatestVersion <- function() {
   v[nrow(v), "version"]
 }
 
-# Read a gzipped RDS file from a URL, returning a try-error on failure.
-readRemoteRDS <- function(url) {
-  con <- gzcon(url(url, open = "rb"))
-  on.exit(close(con))
-  try(suppressWarnings(readRDS(con)), silent = TRUE)
+# Folder where downloaded files (region polygons, GloNAF tables, WCVP) are
+# cached between sessions. Set options(bRacatus.cache_dir = "<folder>") to 
+# change it.
+cacheDir <- function(...) {
+  d <- getOption("bRacatus.cache_dir", tools::R_user_dir("bRacatus", "cache"))
+  d <- file.path(d, ...)
+  dir.create(d, showWarnings = FALSE, recursive = TRUE)
+  d
 }
 
-# Read a remote geojson file as an sf object, returning a try-error on failure.
-readRemoteGeojson <- function(url) {
-  try({
-    tmp <- tempfile(fileext = ".geojson")
-    on.exit(unlink(tmp))
-    suppressWarnings(utils::download.file(url, tmp, quiet = TRUE,
-                                          mode = "wb"))
-    x <- sf::st_read(tmp, quiet = TRUE)
-    makeValidLonLat(sf::st_zm(x))
-  }, silent = TRUE)
+`%||%` <- function(a, b) if (is.null(a)) b else a
+
+# Downloads several files in parallel (skipping those already cached) and
+# returns their local paths, with NA for the files that could not be 
+# downloaded. Failed downloads are retried.
+fetchFiles <- function(urls, destfiles, retries = 3) {
+  todo <- which(!file.exists(destfiles))
+  attempt <- 0
+  while (length(todo) > 0 && attempt < retries) {
+    attempt <- attempt + 1
+    tmp <- paste0(destfiles[todo], ".part")
+    res <- try(curl::multi_download(urls[todo], tmp, progress = FALSE,
+                                    resume = FALSE, timeout = 300),
+               silent = TRUE)
+    #the GIFT server answers missing files and some transient errors with an
+    #html page and status 200, so html responses are treated as failures
+    ok <- if (inherits(res, "try-error")) rep(FALSE, length(todo)) else
+      res$success %in% TRUE & res$status_code %in% 200 &
+      !grepl("text/html", res$type %||% "", fixed = TRUE)
+    file.rename(tmp[ok], destfiles[todo][ok])
+    unlink(tmp[!ok])
+    todo <- todo[!ok]
+  }
+  out <- destfiles
+  out[todo] <- NA
+  out
+}
+
+# Reads a gzipped RDS file from a URL (through a cached download), returning a
+# try-error on failure.
+readRemoteRDS <- function(url, subdir) {
+  f <- fetchFiles(url, file.path(cacheDir(subdir), 
+                                 paste0(utils::URLdecode(basename(url)), 
+                                        ".rds")))
+  if (is.na(f)) return(try(stop("download failed"), silent = TRUE))
+  out <- try(readRDS(f), silent = TRUE)
+  if (inherits(out, "try-error")) unlink(f)   # do not keep corrupt files
+  out
+}
+
+# Downloads (in parallel, with cache) and reads a set of geojson files, 
+# returning a list of sf objects (or try-errors for failed downloads).
+readRemoteGeojsons <- function(urls, subdir) {
+  files <- fetchFiles(urls, file.path(cacheDir(subdir), basename(urls)))
+  lapply(files, function(f) {
+    if (is.na(f)) return(try(stop("download failed"), silent = TRUE))
+    x <- try(makeValidLonLat(sf::st_zm(sf::st_read(f, quiet = TRUE))),
+             silent = TRUE)
+    if (inherits(x, "try-error")) unlink(f)
+    x
+  })
 }
 
 # Repairs invalid geometries with GEOS (planar), which is more tolerant than
@@ -132,6 +177,41 @@ occID <- function(occ) {
   occ$ID_points <- terra::cellFromXY(ID, cbind(occ$decimalLongitude,
                                                occ$decimalLatitude))
   return(occ)
+}
+
+# Distances between half degree cells, in units of 100 km (great-circle
+# distance between cell centres, rounded to the nearest unit). These are the
+# values of the distance matrices formerly downloaded from the GIFT server
+# (one 259,200 cell file per cell), computed locally instead.
+cellDistances <- function(from, to) {
+  grid <- globalGrid(0.5)
+  a <- terra::xyFromCell(grid, from) * pi / 180
+  b <- terra::xyFromCell(grid, to) * pi / 180
+  dlat <- outer(a[, 2], b[, 2], "-")
+  dlon <- outer(a[, 1], b[, 1], "-")
+  h <- sin(dlat / 2)^2 + 
+    outer(cos(a[, 2]), cos(b[, 2])) * sin(dlon / 2)^2
+  h[h > 1] <- 1   # rounding errors
+  unname(round(2 * 6371 * asin(sqrt(h)) / 100))
+}
+
+# Signal sent by the cells of a set of reference regions ('ref_cells', with
+# prior confidence 'prob') to each cell in 'cells': the sum of 
+# prob * proximity^32, where proximity = 1 - distance / 200, plus 9 times the 
+# prior confidence of the cell itself when it belongs to the reference regions.
+cellSignals <- function(cells, ref_cells, prob, chunk_size = 2e6) {
+  out <- numeric(length(cells))
+  if (length(ref_cells) == 0) return(out)
+  #process the cells in chunks to keep the distance matrices small
+  n_chunk <- max(1, floor(chunk_size / length(ref_cells)))
+  for (s in seq(1, length(cells), by = n_chunk)) {
+    i <- s:min(length(cells), s + n_chunk - 1)
+    prox <- 1 - cellDistances(cells[i], ref_cells) / 200
+    out[i] <- as.vector(prox^32 %*% prob)
+  }
+  own <- prob[match(cells, ref_cells)]
+  own[is.na(own)] <- 0
+  out + own * 9
 }
 
 # Indices of the half degree cells covered by one feature.

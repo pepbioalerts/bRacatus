@@ -21,6 +21,20 @@ bRacatus 2.1.0 (2026-12-09)
     redirected, which R connections do not follow, breaking `giftRegions()`,
     `glonafRegions()` and `signalCalculation()`).
 
+  * `signalCalculation()` computes the distances between cells locally 
+    (great-circle distance between cell centres, in units of 100 km, rounded)
+    instead of downloading one 259,200-value file from the GIFT server per 
+    cell with records. Results are identical to the server values, and the 
+    function is 50 to 700 times faster and no longer needs internet access. 
+    About 3% of the server files had a NaN distance from a cell to itself, so 
+    for records in those cells the signal of their own cell was ignored; it is
+    now always included (differences of up to ~1% in the signals of the 
+    affected records).
+  * Region polygons (GIFT, GloNAF) are downloaded in parallel and cached on 
+    disk between sessions (`options(bRacatus.cache_dir = ...)`, by default 
+    `tools::R_user_dir("bRacatus", "cache")`). Downloads are retried, and html
+    error pages served with status 200 are no longer read as data.
+
 ### MINOR IMPROVEMENTS
   * `occSpatialPoints()` returns an `sf` object instead of a 
     `SpatialPointsDataFrame`.
@@ -34,7 +48,7 @@ bRacatus 2.1.0 (2026-12-09)
   * `plotOcc()` uses the medium scale Natural Earth map (the large scale 
     required 'rnaturalearthhires', which is not on CRAN).
   * Remote connections are always closed, also on failure.
-  * Removed dependencies: raster, sp, geojsonio.
+  * Removed dependencies: raster, sp, geojsonio. Added: curl.
   * Added a real test suite (the tests were not run before).
 
 

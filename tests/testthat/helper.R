@@ -18,3 +18,6 @@ expect_ref_regions <- function(x) {
   expect_gt(nrow(x$Presence), 0)
   expect_true("area" %in% names(x$Presence))
 }
+
+# keep downloads made by the tests out of the user cache
+options(bRacatus.cache_dir = file.path(tempdir(), "bRacatus_cache"))

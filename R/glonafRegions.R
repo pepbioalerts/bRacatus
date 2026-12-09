@@ -60,7 +60,8 @@ glonafRegions <- function(species, native = "gift", nat_ref_reg = NULL){
   epithet <- gsub("(^.*) (.*$)","\\2",species)  #get epithet
   
   glonaf_table <- readRemoteRDS(paste0(
-    giftServer(), "/bracatus/glonaf/species/", genus, "%20", epithet))
+    giftServer(), "/bracatus/glonaf/species/", genus, "%20", epithet),
+    file.path("glonaf", "species"))
   
   if(inherits(glonaf_table, "try-error")){
     
@@ -75,16 +76,12 @@ glonafRegions <- function(species, native = "gift", nat_ref_reg = NULL){
     return("Species not listed in GloNAF")
   }
   
-  alien_list <- list()
-  for(i in seq_len(nrow(glonaf_table)))
-  {
-    #download the shapefile for each region
-    a <- readRemoteGeojson(paste0(giftServer(), "/bracatus/glonaf/geojson/",
-                                  glonaf_table$OBJIDsic[i], ".geojson"))
-    if(!inherits(a, "try-error")){
-      alien_list[[length(alien_list) + 1]] <- a
-    }
-  }
+  #download the shapefile for each region (in parallel, cached)
+  geo <- readRemoteGeojsons(
+    paste0(giftServer(), "/bracatus/glonaf/geojson/", 
+           glonaf_table$OBJIDsic, ".geojson"),
+    file.path("glonaf", "geojson"))
+  alien_list <- geo[!vapply(geo, inherits, logical(1), "try-error")]
   
   if(length(alien_list) == 0){
     return("Species not listed in GloNAF")

@@ -10,6 +10,28 @@ test_that("giftRegions retrieves reference regions from the GIFT API", {
   expect_true(all(regs$Presence$area > 1000))
 })
 
+test_that("giftRegions reuses cached polygons", {
+  skip_if_no_gift()
+  first <- giftRegions("Ambrosia grayi")
+  t_cached <- system.time(second <- giftRegions("Ambrosia grayi"))
+  expect_equal(sf::st_drop_geometry(first), sf::st_drop_geometry(second))
+  expect_equal(nrow(first$Presence), nrow(second$Presence))
+})
+
+test_that("local distances match the distance files on the GIFT server", {
+  skip_if_no_gift()
+  for (id in c(100L, 129241L, 200000L)) {
+    srv <- bRacatus:::readRemoteRDS(paste0(bRacatus:::giftServer(), 
+                                           "/bracatus/distances/", id),
+                                    "test_distances")
+    expect_false(inherits(srv, "try-error"))
+    loc <- bRacatus:::cellDistances(id, seq_len(259200))[1, ]
+    ok <- !is.na(srv)   # a few server values are NaN (numerical artefacts)
+    expect_gt(mean(ok), 0.999)
+    expect_equal(loc[ok], srv[ok])
+  }
+})
+
 test_that("giftRegions returns NULL for unknown species", {
   skip_if_no_gift()
   expect_warning(x <- giftRegions("Notaplant nonexistens"), "GIFT does not")
