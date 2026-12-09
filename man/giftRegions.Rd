@@ -4,28 +4,45 @@
 \alias{giftRegions}
 \title{giftRegions}
 \usage{
-giftRegions(species, min_size = 1000, max_size = 1e+11)
+giftRegions(
+  species,
+  min_size = 1000,
+  max_size = 1e+11,
+  GIFT_version = "latest"
+)
 }
 \arguments{
 \item{species}{character, species binomial name}
 
-\item{min_size}{numeric, minimum size of checklists (in km2) to be included 
+\item{min_size}{numeric, minimum size of checklists (in km2) to be included
 in the analysis.}
 
-\item{max_size}{numeric, maximum size of checklists (in km2) to be included 
+\item{max_size}{numeric, maximum size of checklists (in km2) to be included
 in the analysis.}
+
+\item{GIFT_version}{character, version of GIFT to be queried (e.g. "3.2").
+Default is "latest", which uses the latest stable version.}
 }
 \value{
-This function returns a list containing three shapefiles derived by 
+This function returns a list containing three shapefiles derived by
 information supplied by GIFT. "regs" includes all the features corresponding
-to regions where the species has been listed as present. "regs_native" 
-includes all the features corresponding to regions where the species has 
-been listed as native. And "regs_alien" includes all the features 
+to regions where the species has been listed as present. "regs_native"
+includes all the features corresponding to regions where the species has
+been listed as native. And "regs_alien" includes all the features
 corresponding to regions where the species has been listed as alien.
 }
 \description{
 Gets regions listed by GIFT for plant species
 }
+\details{
+Since version 3.0, the taxonomy of the Global Inventory of Floras and
+Traits (GIFT) is standardised according to the World Checklist of Vascular
+Plants (WCVP). The species name provided is looked up in GIFT and all the
+names standardised to the same WCVP taxon are used to retrieve the
+checklists in which the species is listed.
+}
 \examples{
+\donttest{
 gift_reference_regions <- giftRegions("Babiana tubulosa")
+}
 }

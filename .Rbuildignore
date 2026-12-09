@@ -9,3 +9,5 @@ cran-comments.md
 ^Meta$
 ^CRAN-RELEASE$
 ^CRAN-SUBMISSION$
+^gadm36_adm0_r5_pk\.rds$
+^\.travis\.yml$

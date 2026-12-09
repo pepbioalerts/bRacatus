@@ -12,7 +12,8 @@ rangeMaps(
 )
 }
 \arguments{
-\item{range}{SpatialPolygonsDataFrame}
+\item{range}{range map of the species, as an \code{sf} object, a 
+\code{SpatVector} (terra) or a \code{SpatialPolygonsDataFrame} (sp).}
 
 \item{biogeo}{character, name of the column containing information on 
 biogeographic status of features}

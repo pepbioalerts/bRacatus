@@ -7,15 +7,15 @@
 occSpatialPoints(occ)
 }
 \arguments{
-\item{occ}{table}
+\item{occ}{table containing the columns "decimalLongitude" and 
+"decimalLatitude" (e.g. the output of \code{getOcc} or \code{giveOcc}).}
 }
 \value{
-This function creates spatialPoints from tables containing 
-coordinates.
+This function returns an \code{sf} object of points (WGS84, 
+EPSG:4326) created from the table containing coordinates.
 }
 \description{
-Downloads gbif records iterating when necessary to overcome the limitation 
-of 200,000 records
+Creates spatial points from a table of occurrence records
 }
 \examples{
 # Create a data.frame containing species names and coordinates

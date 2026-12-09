@@ -5,7 +5,7 @@
 \alias{Range_Phalanger_orientalis}
 \title{Range Phalanger orientalis}
 \description{
-A \code{SpatialPolygonsDataFrame} Range Phalanger orientalis
+An \code{sf} object with the range map of Phalanger orientalis
 }
 \examples{
 

@@ -10,8 +10,9 @@ glonafRegions(species, native = "gift", nat_ref_reg = NULL)
 \item{species}{character, species binomial name}
 
 \item{native}{character, source for the native reference regions. Options 
-are "gift", "range map", or "checklist". If "gift" is chosen, the function 
-will automatically download native regions listed by GIFT for the species. If
+are "gift", "wcvp", "range map", or "checklist". If "gift" or "wcvp" is
+chosen, the function will automatically download native regions listed by 
+GIFT or by the World Checklist of Vascular Plants for the species. If
 "range map" or "checklist" is chosen, the user must provide a shapefile with 
 either the species range map, or the features representing regions where it 
 has been listed as native. Default is "gift".}
@@ -34,5 +35,7 @@ alien.
 Gets regions listed by GloNAF for plant species
 }
 \examples{
+\donttest{
 glonaf_reference_regions <- glonafRegions("Ambrosia grayi")
+}
 }

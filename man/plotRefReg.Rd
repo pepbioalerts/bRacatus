@@ -2,7 +2,7 @@
 % Please edit documentation in R/plotRefReg.R
 \name{plotRefReg}
 \alias{plotRefReg}
-\title{plotRefRef}
+\title{plotRefReg}
 \usage{
 plotRefReg(ref_reg)
 }

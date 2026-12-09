@@ -1,6 +1,8 @@
 #'Cell ID raster
 #'
-#'  A \code{Raster} half-degree raster of the world with unique IDs per cell
+#'  A half-degree raster of the world with unique IDs per cell, stored as a 
+#'  \code{PackedSpatRaster} (terra). Use \code{terra::unwrap(ID_raster)} to 
+#'  obtain a \code{SpatRaster}.
 #'
 #' @name ID_raster
 #' @docType data
@@ -8,12 +10,13 @@
 #' @examples
 #' 
 #' data("ID_raster")
+#' id <- terra::unwrap(ID_raster)
 #' 
 NULL
 
 #'Hemitriccus mirandae spatialPoints exemplary file
 #'
-#'  A \code{SpatialPointsDataFrame} containing the occurrences of 
+#'  An \code{sf} object of points containing the occurrences of 
 #'  Hemitriccus mirandae downloaded from GBIF
 #'
 #' @name H_mirandae_sp
@@ -53,7 +56,7 @@ NULL
 
 #'Range Phalanger orientalis
 #'
-#'  A \code{SpatialPolygonsDataFrame} Range Phalanger orientalis
+#'  An \code{sf} object with the range map of Phalanger orientalis
 #'
 #' @name Range_Phalanger_orientalis
 #' @docType data
@@ -66,7 +69,7 @@ NULL
 
 #'signals example 1
 #'
-#'  A \code{SpatialPolygonsDataFrame} signals example 1
+#'  A \code{data.table} signals example 1
 #'
 #' @name signals
 #' @docType data
@@ -79,7 +82,7 @@ NULL
 
 #'signals example 2
 #'
-#'  A \code{SpatialPolygonsDataFrame} signals example 2
+#'  A \code{data.table} signals example 2
 #'
 #' @name signals_2
 #' @docType data
@@ -92,7 +95,7 @@ NULL
 
 #'signals example 3
 #'
-#'  A \code{SpatialPolygonsDataFrame} signals example 3
+#'  A \code{data.table} signals example 3
 #'
 #' @name signals_3
 #' @docType data

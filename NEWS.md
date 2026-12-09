@@ -1,3 +1,43 @@
+bRacatus 2.1.0 (2026-12-09)
+=========================
+
+### MAJOR IMPROVEMENTS
+  * Replaced the retired 'raster' and 'sp' packages by 'terra' and 'sf'. The 
+    half degree grid and its cell numbering are unchanged, so results are 
+    consistent with previous versions. Coverage of grid cells is now computed 
+    exactly (terra) instead of approximately (raster), so `rangeMaps()` no 
+    longer keeps a few cells whose real coverage is below the 1% threshold.
+  * `giftRegions()` now uses the current GIFT API (v3.x, taxonomy standardised
+    according to the World Checklist of Vascular Plants), with a new 
+    `GIFT_version` argument. The old API (`/api/?query=species_distr`) has 
+    been retired.
+  * New function `wcvpRegions()` to build reference regions from the latest 
+    release of the World Checklist of Vascular Plants (Kew) and the WGSRPD 
+    level 3 polygons. Data are downloaded once and cached. Synonyms are 
+    resolved to accepted names.
+  * `glonafRegions()` gains `native = "wcvp"` and a working 
+    `native = "checklist"` option.
+  * All links to the GIFT server now use https (the http links are 
+    redirected, which R connections do not follow, breaking `giftRegions()`,
+    `glonafRegions()` and `signalCalculation()`).
+
+### MINOR IMPROVEMENTS
+  * `occSpatialPoints()` returns an `sf` object instead of a 
+    `SpatialPointsDataFrame`.
+  * `rangeMaps()` accepts `sf`, `SpatVector` and `Spatial` objects.
+  * Example data sets `H_mirandae_sp` and `Range_Phalanger_orientalis` are now
+    `sf` objects; `ID_raster` is a `PackedSpatRaster` (use `terra::unwrap()`).
+    The previous `ID_raster` only pointed to a file on the author's computer.
+  * `getOcc()` uses the 100,000 records limit of the GBIF search API (the 
+    previous 200,000 limit was never reached, so large data sets were 
+    truncated), and fixed a bug in the per-decade download.
+  * `plotOcc()` uses the medium scale Natural Earth map (the large scale 
+    required 'rnaturalearthhires', which is not on CRAN).
+  * Remote connections are always closed, also on failure.
+  * Removed dependencies: raster, sp, geojsonio.
+  * Added a real test suite (the tests were not run before).
+
+
 bRacatus 1.1.1 (2024-04-25)
 =========================
   

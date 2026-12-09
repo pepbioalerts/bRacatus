@@ -5,7 +5,7 @@
 \alias{H_mirandae_sp}
 \title{Hemitriccus mirandae spatialPoints exemplary file}
 \description{
-A \code{SpatialPointsDataFrame} containing the occurrences of 
+An \code{sf} object of points containing the occurrences of 
  Hemitriccus mirandae downloaded from GBIF
 }
 \examples{

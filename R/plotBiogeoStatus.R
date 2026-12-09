@@ -5,9 +5,9 @@
 #'
 #' @importFrom graphics points par text
 #' @importFrom plotfunctions gradientLegend
-#' @importFrom raster extent plot
 #' @importFrom rnaturalearth ne_countries
 #' @importFrom sf st_as_sf st_intersects st_polygon st_sfc st_transform
+#' @importFrom sf st_crs st_geometry st_intersection
 #' @importFrom grDevices colorRampPalette rgb
 #' @importFrom methods as
 #' @param biogeo dataTable of the species occurrence including a 
@@ -34,7 +34,7 @@ plotBiogeoStatus <- function(biogeo, regional = TRUE, reg.by = "country",
   oldpar <- par(no.readonly = TRUE)
   on.exit(par(oldpar))
   world <- ne_countries(returnclass = "sf")
-  old_proj <- crs(world)
+  old_proj <- st_crs(world)
   world <- st_transform(world, crs = 3857)
   
   biogeo_sf <- st_as_sf(biogeo, 
@@ -56,13 +56,13 @@ plotBiogeoStatus <- function(biogeo, regional = TRUE, reg.by = "country",
       
       countries <- world[countries,]
       
-      coords_CP <- extent(countries)
+      coords_CP <- bboxVec(countries)
       
       CP <- st_polygon(list(cbind(
         c(coords_CP[1],coords_CP[2],coords_CP[2],coords_CP[1],coords_CP[1]),
         c(coords_CP[3],coords_CP[3],coords_CP[4],coords_CP[4],coords_CP[3]))))
       
-      CP <- st_sfc(CP, crs = crs(world))
+      CP <- st_sfc(CP, crs = st_crs(world))
       CP <- st_as_sf(CP)
       
       map <- suppressWarnings(st_intersection(world, CP))
@@ -70,7 +70,7 @@ plotBiogeoStatus <- function(biogeo, regional = TRUE, reg.by = "country",
     
     if (reg.by == "points") {
       
-      coords_CP <- extent(biogeo_sf)
+      coords_CP <- bboxVec(biogeo_sf)
       
       x_marge <- (coords_CP[2] - coords_CP[1]) * 0.05
       y_marge <- (coords_CP[4] - coords_CP[3]) * 0.05
@@ -81,7 +81,7 @@ plotBiogeoStatus <- function(biogeo, regional = TRUE, reg.by = "country",
         c(coords_CP[3],coords_CP[3],coords_CP[4],coords_CP[4],coords_CP[3]) +
           c(-y_marge, -y_marge, y_marge, y_marge, -y_marge))))
       
-      CP <- st_sfc(CP, crs = crs(world))
+      CP <- st_sfc(CP, crs = st_crs(world))
       CP <- st_as_sf(CP)
       
       map <- suppressWarnings(st_intersection(world, CP))
@@ -112,11 +112,9 @@ plotBiogeoStatus <- function(biogeo, regional = TRUE, reg.by = "country",
        main = unique(biogeo$species), font.main = 3)
   
   if (plot.range) {
+    range <- st_transform(asSf(range), old_proj)
     nat_rang <- range[which(range$legend == "Extant (resident)"), ]
     alien_rang <- range[which(range$legend == "Introduced"), ]
-    
-    nat_rang <- st_as_sf(nat_rang, crs = old_proj)
-    alien_rang <- st_as_sf(alien_rang, crs = old_proj)
     
     plot(st_geometry(nat_rang), add = TRUE, border = NA, col = "#31a354")
     plot(st_geometry(alien_rang), add = TRUE, border = NA, col = "#feb24c")
@@ -126,21 +124,22 @@ plotBiogeoStatus <- function(biogeo, regional = TRUE, reg.by = "country",
     
     CP <- st_transform(CP, crs = old_proj)
     
-    plot(CP, add = TRUE)
-    points((extent(CP)[1] + extent(CP)[2])/2, extent(CP)[3], pch = 3, 
+    plot(st_geometry(CP), add = TRUE)
+    e_CP <- bboxVec(CP)
+    points((e_CP[1] + e_CP[2])/2, e_CP[3], pch = 3, 
            cex = 0.8)
-    text((extent(CP)[1] + extent(CP)[2])/2,
-         extent(CP)[3] - (extent(CP)[4] - extent(CP)[3])/22, 
-         round((extent(CP)[1] + extent(CP)[2])/2, 2), cex = 0.8)
-    points(extent(CP)[2], (extent(CP)[3] + extent(CP)[4])/2, pch = "_")
-    text(extent(CP)[2] + (extent(CP)[2] - extent(CP)[1])/40, 
-         (extent(CP)[3] + extent(CP)[4])/2, 
-         round((extent(CP)[3] + extent(CP)[4])/2, 2), cex = 0.8, srt = 90)
-    points(extent(CP)[2] - (extent(CP)[2] - extent(CP)[1])/20, 
-           extent(CP)[3] + (extent(CP)[4] - extent(CP)[3])/20, pch = 24, 
+    text((e_CP[1] + e_CP[2])/2,
+         e_CP[3] - (e_CP[4] - e_CP[3])/22, 
+         round((e_CP[1] + e_CP[2])/2, 2), cex = 0.8)
+    points(e_CP[2], (e_CP[3] + e_CP[4])/2, pch = "_")
+    text(e_CP[2] + (e_CP[2] - e_CP[1])/40, 
+         (e_CP[3] + e_CP[4])/2, 
+         round((e_CP[3] + e_CP[4])/2, 2), cex = 0.8, srt = 90)
+    points(e_CP[2] - (e_CP[2] - e_CP[1])/20, 
+           e_CP[3] + (e_CP[4] - e_CP[3])/20, pch = 24, 
            bg = "gray30", cex = 1.5)
-    text(extent(CP)[2] - (extent(CP)[2] - extent(CP)[1])/20,
-         extent(CP)[3] + (extent(CP)[4] - extent(CP)[3])/9, "N", cex = 0.6)
+    text(e_CP[2] - (e_CP[2] - e_CP[1])/20,
+         e_CP[3] + (e_CP[4] - e_CP[3])/9, "N", cex = 0.6)
     gradientLegend(valRange = c(0, 1), pos = c(1.03, 0.6, 1.045, 0.89), 
                    side = 4, 
                    color = colbiogeo(20),

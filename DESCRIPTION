@@ -1,34 +1,37 @@
 Package: bRacatus
 Title: A Method to Estimate the Accuracy and Biogeographical Status of Georeferenced Biological Data
-Version: 2.0.0
+Version: 2.1.0
 Language: en-GB
 Authors@R: c(person("Eduardo", "Arlé", email = "eduardoarle@tauex.tau.ac.il", role = c("aut", "cre")),
              person("Alexander","Zizka",email = "alexaner.zizka@idiv.de", role = "aut"),
              person("Patrick","Weigelt",email = "weigelt.patrick@gmail.com", role = "ctb"),
              person("Sam","Levin",email = "sam.levin@idiv.de", role = "ctb"),
              person("Carsten","Meyer",email = "carsten.meyer@idiv.de", role = "ths"))
-Description: Automated assessment of accuracy and geographical status of georeferenced biological data. The methods rely on reference regions, namely checklists and range maps. Includes functions to obtain data from the Global Biodiversity Information Facility <https://www.gbif.org/> and from the Global Inventory of Floras and Traits <https://gift.uni-goettingen.de/home>. Alternatively, the user can input their own data. Furthermore, provides easy visualisation of the data and the results through the plotting functions. Especially suited for large datasets. The reference for the methodology is: Arlé et al. (under review).
-Depends: R (>= 3.5.0)
+Description: Automated assessment of accuracy and geographical status of georeferenced biological data. The methods rely on reference regions, namely checklists and range maps. Includes functions to obtain data from the Global Biodiversity Information Facility <https://www.gbif.org/>, from the Global Inventory of Floras and Traits <https://gift.uni-goettingen.de/home>, and from the World Checklist of Vascular Plants <https://powo.science.kew.org/about-wcvp>. Alternatively, the user can input their own data. Furthermore, provides easy visualisation of the data and the results through the plotting functions. Especially suited for large datasets. The reference for the methodology is: Arlé et al. (under review).
+Depends: R (>= 4.0.0)
 Imports: data.table,
-         geojsonio,
          graphics,
          grDevices,
          jsonlite,
          methods,
          plotfunctions,
-         raster,
          rgbif,
          rnaturalearth,
+         rnaturalearthdata,
          sf,
-         sp,
-         stats
+         stats,
+         terra (>= 1.7-0),
+         tools,
+         utils
 License: GPL (>= 2)
 Encoding: UTF-8
 URL: https://github.com/EduardoArle/bRacatus
 BugReports: https://github.com/EduardoArle/bRacatus/issues
 LazyData: true
-RoxygenNote: 7.2.3
+RoxygenNote: 7.3.2
 Suggests: 
     knitr,
-    rmarkdown
-VignetteBuilder: knitr
+    rmarkdown,
+    sp,
+    testthat (>= 3.0.0)
+Config/testthat/edition: 3

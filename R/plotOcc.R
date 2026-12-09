@@ -3,10 +3,9 @@
 #' Plot the species occurrences with map background for visualisation
 #'
 #' @importFrom graphics points
-#' @importFrom raster crs extent plot
 #' @importFrom rnaturalearth ne_countries
 #' @importFrom sf st_as_sf st_intersects st_intersection st_transform 
-#' @importFrom sf st_polygon st_sfc
+#' @importFrom sf st_polygon st_sfc st_crs st_geometry
 #' @param occ dataTable of the species occurrence.
 #' @param regional logical, whether the whole world should be plotted as the 
 #' background or only the region adjacent to the species countries of 
@@ -37,8 +36,8 @@
 plotOcc <- function(occ, regional = TRUE) {
   oldpar <- par(no.readonly = TRUE)
   on.exit(par(oldpar))
-  world <- ne_countries(returnclass = "sf", scale = 'large')
-  old_proj <- crs(world)
+  world <- ne_countries(returnclass = "sf", scale = 'medium')
+  old_proj <- st_crs(world)
   world <- st_transform(world, crs = 3857)
   
   occ_sf <- st_as_sf(occ, coords = c('decimalLongitude', 'decimalLatitude'),
@@ -57,13 +56,13 @@ plotOcc <- function(occ, regional = TRUE) {
     
     countries <- world[countries,]
     
-    coords_CP <- extent(countries)
+    coords_CP <- bboxVec(countries)
     
     CP <- st_polygon(list(cbind(
       c(coords_CP[1],coords_CP[2],coords_CP[2],coords_CP[1],coords_CP[1]),
       c(coords_CP[3],coords_CP[3],coords_CP[4],coords_CP[4],coords_CP[3]))))
     
-    CP <- st_sfc(CP, crs = crs(world))
+    CP <- st_sfc(CP, crs = st_crs(world))
     CP <- st_as_sf(CP)
     
     map <- suppressWarnings(st_intersection(world, CP))

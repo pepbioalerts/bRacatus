@@ -5,11 +5,14 @@
 \alias{ID_raster}
 \title{Cell ID raster}
 \description{
-A \code{Raster} half-degree raster of the world with unique IDs per cell
+A half-degree raster of the world with unique IDs per cell, stored as a 
+ \code{PackedSpatRaster} (terra). Use \code{terra::unwrap(ID_raster)} to 
+ obtain a \code{SpatRaster}.
 }
 \examples{
 
 data("ID_raster")
+id <- terra::unwrap(ID_raster)
 
 }
 \keyword{reference}

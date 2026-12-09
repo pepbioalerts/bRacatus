@@ -2,9 +2,9 @@
 #'
 #' Prepares range maps input by the user to be used as reference regions
 #'
-#' @importFrom raster area crop projectRaster raster rasterize rasterToPolygons
-#' @param  range SpatialPolygonsDataFrame
 #' @importFrom sf st_as_sf
+#' @param  range range map of the species, as an \code{sf} object, a 
+#' \code{SpatVector} (terra) or a \code{SpatialPolygonsDataFrame} (sp).
 #' @param  biogeo character, name of the column containing information on 
 #' biogeographic status of features
 #' @param  native character, entries in biogeo column representing the native 
@@ -26,51 +26,30 @@ rangeMaps <- function(range,
                       native = "Extant (resident)",
                       alien = "Introduced") {
   
-  range_native <- range[which(range@data[, biogeo] %in% native), ]
-  range_alien <- range[which(range@data[, biogeo] %in% alien), ]
+  range <- asSf(range)
   
-  raster_2degrees <- raster(vals = NA, res = 2)
-  raster_cut <- crop(raster_2degrees, extent(range) + c(-2, 2, -2, 2))
+  if (!biogeo %in% names(range)) {
+    stop(paste0("Column '", biogeo, "' not found in range."))
+  }
   
-  range2 <- rasterize(range, raster_cut, getCover = TRUE)
-  #rasterise the range map
-  #count also very small features
-  range3 <- rasterToPolygons(range2)
-  range4 <- range3[which(range3$layer != 0), ]
-  range4$data <- 1
-  range4 <- range4[which(range4$layer >= 0.01), ]
-  range4$area <- raster::area(range4)/1e+06
+  range_native <- range[which(range[[biogeo]] %in% native), ]
+  range_alien <- range[which(range[[biogeo]] %in% alien), ]
   
-  range5 <- st_as_sf(range4)
+  #rasterise the range map at 2 degrees, counting also very small features
+  range5 <- gridCover(range, res = 2, threshold = 0.01)
   
   if(nrow(range_native) > 0){
-    range_native2 <- rasterize(range_native, raster_cut, getCover = TRUE)  
-    #rasterise the range map #count also very small features
-    range_native3 <- rasterToPolygons(range_native2)
-    range_native4 <- range_native3[which(range_native3$layer != 0), ]
-    range_native4$data <- 1
-    range_native4 <- range_native4[which(range_native4$layer >= 0.01), ]
-    range_native4$area <- raster::area(range_native4)/1e+06
+    range_native5 <- gridCover(range_native, res = 2, threshold = 0.01)
   }else{
-    range_native4 <- range_native
+    range_native5 <- range5[0, ]
   }
   
-  range_native5 <- st_as_sf(range_native4)
-
   if(nrow(range_alien) > 0){
-    range_alien2 <- rasterize(range_alien, raster_cut, getCover = TRUE)  
-    #rasterise the range map #count also very small features
-    range_alien3 <- rasterToPolygons(range_alien2)
-    range_alien4 <- range_alien3[which(range_alien3$layer != 0), ]
-    range_alien4$data <- 1
-    range_alien4 <- range_alien4[which(range_alien4$layer >= 0.01), ]
-    range_alien4$area <- raster::area(range_alien4)/1e+06
+    range_alien5 <- gridCover(range_alien, res = 2, threshold = 0.01)
   }else{
-    range_alien4 <- range_alien
+    range_alien5 <- range5[0, ]
   }
   
-  range_alien5 <- st_as_sf(range_alien4)
-
   range_list <- list(range5, range_native5, range_alien5)
   names(range_list) <- c("Presence", "Native", "Alien")
   return(range_list)

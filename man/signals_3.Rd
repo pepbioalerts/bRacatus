@@ -5,7 +5,7 @@
 \alias{signals_3}
 \title{signals example 3}
 \description{
-A \code{SpatialPolygonsDataFrame} signals example 3
+A \code{data.table} signals example 3
 }
 \examples{
 

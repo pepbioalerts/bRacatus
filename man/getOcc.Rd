@@ -11,14 +11,16 @@ getOcc(species)
 }
 \value{
 This function downloads all records for a species from GBIF that 
-have coordinates info. If necessary it loops several times to overcome the 
-limit of 200,000 occurrences imposed by occ_search function. It returns a 
-data table.
+have coordinates info. If necessary it loops several times (per decade, 
+year and month) to overcome the limit of 100,000 occurrences per query 
+imposed by the GBIF search API. It returns a data.frame.
 }
 \description{
 Downloads GBIF records iterating when necessary to overcome the limitation 
-of 200,000 records
+of 100,000 records per query imposed by the GBIF search API
 }
 \examples{
+\donttest{
 sps_occurrence <- getOcc("Babiana tubulosa")
+}
 }
