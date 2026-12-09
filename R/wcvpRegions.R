@@ -69,7 +69,7 @@ wcvpRegions <- function(species,
   nms <- wcvp$names
 
   #resolve the name to an accepted WCVP taxon
-  hits <- nms[which(nms$taxon_name == species), ]
+  hits <- as.data.frame(nms[list(species), on = "taxon_name", nomatch = NULL])
   if(nrow(hits) == 0){
     warning(paste0(species, " was not found in WCVP."))
     return(NULL)
@@ -84,7 +84,7 @@ wcvpRegions <- function(species,
                      paste(unique(hits$taxon_status), collapse = ", "), ")."))
       return(NULL)
     }
-    acc_names <- nms$taxon_name[match(acc_ID, nms$plant_name_id)]
+    acc_names <- nms[list(acc_ID), on = "plant_name_id"]$taxon_name
     message(paste0(species, " is treated as a synonym of ",
                    paste(acc_names, collapse = ", "), " in WCVP."))
   }
@@ -95,11 +95,13 @@ wcvpRegions <- function(species,
   }
 
   #include accepted infraspecific taxa
-  infra_ID <- nms$plant_name_id[which(nms$parent_plant_name_id == acc_ID &
-                                        nms$taxon_status == "Accepted")]
+  infra <- as.data.frame(nms[list(acc_ID), on = "parent_plant_name_id",
+                             nomatch = NULL])
+  infra_ID <- infra$plant_name_id[which(infra$taxon_status == "Accepted")]
 
-  dist <- wcvp$distribution
-  dist <- dist[which(dist$plant_name_id %in% c(acc_ID, infra_ID)), ]
+  dist <- as.data.frame(wcvp$distribution[list(c(acc_ID, infra_ID)), 
+                                          on = "plant_name_id", 
+                                          nomatch = NULL])
   if(!include_doubtful) dist <- dist[which(dist$location_doubtful == 0), ]
   if(!include_extinct) dist <- dist[which(dist$extinct == 0), ]
   dist <- dist[which(!is.na(dist$area_code_l3) & dist$area_code_l3 != ""), ]
@@ -117,7 +119,8 @@ wcvpRegions <- function(species,
   regs <- regs[which(!is.na(regs$LEVEL3_COD)), ]
   regs$native <- 1 - as.numeric(status[regs$LEVEL3_COD])
   regs$naturalised <- as.numeric(status[regs$LEVEL3_COD])
-  regs$area <- areaKm2(regs)
+  regs$cell_key <- paste0("wgsrpd:", regs$LEVEL3_COD)
+  loadCellIndex(file.path(wcvp_dir, "wgsrpd_cells.rds"))
 
   missing <- setdiff(names(status), regs$LEVEL3_COD)
   if(length(missing) > 0){
@@ -166,6 +169,11 @@ wcvpData <- function(wcvp_dir, update = FALSE) {
     options(timeout = max(3600, old_timeout))
     utils::download.file(wcvpUrl(), zip, mode = "wb", quiet = TRUE)
     on.exit(unlink(zip), add = TRUE)
+    #release date of WCVP: date of the data files inside the zip
+    zip_files <- utils::unzip(zip, list = TRUE)
+    release <- as.Date(max(zip_files$Date[grepl("^wcvp_.*csv$", 
+                                                zip_files$Name)]))
+    md5 <- unname(tools::md5sum(zip))
 
     tmp <- file.path(tempdir(), "bRacatus_wcvp")
     dir.create(tmp, showWarnings = FALSE)
@@ -186,14 +194,26 @@ wcvpData <- function(wcvp_dir, update = FALSE) {
 
     wcvp <- list(names = as.data.frame(nms),
                  distribution = as.data.frame(dist),
-                 downloaded = Sys.Date())
+                 downloaded = Sys.Date(),
+                 release = release,
+                 source = wcvpUrl(),
+                 md5 = md5)
     saveRDS(wcvp, slim)
   } else {
     wcvp <- readRDS(slim)
   }
 
+  #keyed tables for fast lookups
+  wcvp$names <- data.table::as.data.table(wcvp$names)
+  data.table::setkeyv(wcvp$names, "taxon_name")
+  data.table::setindexv(wcvp$names, "plant_name_id")
+  data.table::setindexv(wcvp$names, "parent_plant_name_id")
+  wcvp$distribution <- data.table::as.data.table(wcvp$distribution)
+  data.table::setkeyv(wcvp$distribution, "plant_name_id")
+  
   bracatusCache$wcvp <- wcvp
   bracatusCache$wcvp_file <- slim
+  recordUse("wcvp", slim)
   wcvp
 }
 
@@ -204,5 +224,11 @@ wgsrpdLevel3 <- function(wcvp_dir, update = FALSE) {
     dir.create(wcvp_dir, showWarnings = FALSE, recursive = TRUE)
     utils::download.file(wgsrpdUrl(), f, mode = "wb", quiet = TRUE)
   }
-  makeValidLonLat(sf::st_read(f, quiet = TRUE))
+  key <- paste0("wgsrpd|", f)
+  if (!update && !is.null(bracatusCache[[key]])) return(bracatusCache[[key]])
+  recordUse("wgsrpd", f)
+  level3 <- makeValidLonLat(sf::st_read(f, quiet = TRUE))
+  level3$area <- areaKm2(level3)
+  bracatusCache[[key]] <- level3
+  level3
 }

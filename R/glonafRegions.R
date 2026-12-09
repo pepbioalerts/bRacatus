@@ -63,6 +63,8 @@ glonafRegions <- function(species, native = "gift", nat_ref_reg = NULL){
     giftServer(), "/bracatus/glonaf/species/", genus, "%20", epithet),
     file.path("glonaf", "species"))
   
+  recordUse("glonaf", cacheDir("glonaf"))
+  
   if(inherits(glonaf_table, "try-error")){
     
   message("GloNAF database currently not accessible due to server issues.
@@ -81,7 +83,11 @@ glonafRegions <- function(species, native = "gift", nat_ref_reg = NULL){
     paste0(giftServer(), "/bracatus/glonaf/geojson/", 
            glonaf_table$OBJIDsic, ".geojson"),
     file.path("glonaf", "geojson"))
-  alien_list <- geo[!vapply(geo, inherits, logical(1), "try-error")]
+  ok <- !vapply(geo, inherits, logical(1), "try-error")
+  for (i in which(ok)) geo[[i]]$cell_key <- 
+    paste0("glonaf:", glonaf_table$OBJIDsic[i])
+  alien_list <- geo[ok]
+  loadCellIndex(file.path(cacheDir("glonaf"), "cells.rds"))
   
   if(length(alien_list) == 0){
     return("Species not listed in GloNAF")
@@ -104,8 +110,10 @@ glonafRegions <- function(species, native = "gift", nat_ref_reg = NULL){
   
   #change the attribute tables of the alien and native regions to show only 
   #area
-  nat_2 <- nat[, "area"]
-  alien_2 <- sf::st_transform(alien[, "area"], sf::st_crs(nat_2))
+  if (!"cell_key" %in% names(nat)) nat$cell_key <- NA_character_
+  nat_2 <- nat[, c("area", "cell_key")]
+  alien_2 <- sf::st_transform(alien[, c("area", "cell_key")], 
+                              sf::st_crs(nat_2))
   sf::st_geometry(nat_2) <- "geometry"
   sf::st_geometry(alien_2) <- "geometry"
   

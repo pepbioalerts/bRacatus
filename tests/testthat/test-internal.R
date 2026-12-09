@@ -93,5 +93,10 @@ test_that("fetchFiles returns NA for failed downloads and keeps no partials", {
                              retries = 2)
   expect_true(file.exists(f[1]))
   expect_true(is.na(f[2]))
-  expect_equal(sort(list.files(d)), "a.geojson")
+  # missing files are remembered, not retried
+  expect_equal(sort(list.files(d)), c("a.geojson", "b.geojson.missing"))
+  t <- system.time(f2 <- bRacatus:::fetchFiles(
+    urls, file.path(d, c("a.geojson", "b.geojson"))))[["elapsed"]]
+  expect_equal(f2, f)
+  expect_lt(t, 1)
 })

@@ -47,6 +47,36 @@ remotes::install_github("pepbioalerts/bRacatus")
 The original package was archived on CRAN in August 2025, so
 `install.packages("bRacatus")` no longer installs it.
 
+## Working with many species
+
+Retrieving reference regions species by species queries remote servers every
+time. To process many species, download all the reference data once:
+
+```r
+# optional: choose where the data are stored (~1 GB during download, ~40 MB after)
+options(bRacatus.cache_dir = "~/bRacatus_data")
+
+prepareReferenceData(c("wcvp", "gift"))   # once, ~30 min
+
+# afterwards, no remote queries are needed for each species
+regs <- wcvpRegions("Babiana tubulosa")
+regs <- giftRegions("Babiana tubulosa")
+```
+
+## Reproducibility
+
+At the end of an analysis, record the versions of the software and of the
+reference data that were used, and the references to cite:
+
+```r
+reproducibilityInfo(file = "bRacatus_reproducibility.txt")   # or .json
+```
+
+To make an analysis repeatable later, use a fixed GIFT version instead of
+"latest" (e.g. `giftRegions(sp, GIFT_version = "3.2")`) and keep the cache
+folder (`options(bRacatus.cache_dir = ...)`), which holds the exact WCVP 
+release that was used.
+
 ## Citation
 
 ```r

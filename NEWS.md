@@ -15,6 +15,22 @@ bRacatus 2.1.0 (2026-12-09)
     release of the World Checklist of Vascular Plants (Kew) and the WGSRPD 
     level 3 polygons. Data are downloaded once and cached. Synonyms are 
     resolved to accepted names.
+  * New function `prepareReferenceData()` to download, once, all the data 
+    needed to process many species: WCVP, all GIFT checklists of vascular 
+    plants (~3.6 million records) and region polygons, and GloNAF regions for
+    a list of species. Every region is also converted once into the grid 
+    cells it covers. Afterwards `giftRegions()`, `wcvpRegions()`, 
+    `glonafRegions()` and `signalCalculation()` use the prepared data 
+    automatically (and work offline), retrieving and gridding the reference 
+    regions of a species in ~0.05 s instead of ~3 s (50,000 species: under 1
+    hour instead of ~2 days, before computing the signals of the records).
+  * New function `reproducibilityInfo()` reporting the metadata needed to 
+    reproduce an analysis: versions of R, bRacatus and its dependencies 
+    (including GEOS, GDAL and PROJ), versions and dates of the reference 
+    data in the cache (WCVP release date and checksum, GIFT version and 
+    taxonomy, GloNAF and WGSRPD file dates), the databases used in the 
+    current session, the settings of the method and the references to cite.
+    It can save this information as text or JSON.
   * `glonafRegions()` gains `native = "wcvp"` and a working 
     `native = "checklist"` option.
   * All links to the GIFT server now use https (the http links are 
@@ -33,7 +49,10 @@ bRacatus 2.1.0 (2026-12-09)
   * Region polygons (GIFT, GloNAF) are downloaded in parallel and cached on 
     disk between sessions (`options(bRacatus.cache_dir = ...)`, by default 
     `tools::R_user_dir("bRacatus", "cache")`). Downloads are retried, and html
-    error pages served with status 200 are no longer read as data.
+    error pages served with status 200 are no longer read as data. Files that
+    do not exist on the server are remembered and not requested again.
+  * The grid cells covered by each GIFT, WCVP and GloNAF region are computed
+    once per session and reused for all species.
 
 ### MINOR IMPROVEMENTS
   * `occSpatialPoints()` returns an `sf` object instead of a 
